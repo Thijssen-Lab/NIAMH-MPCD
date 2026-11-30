@@ -303,6 +303,7 @@ typedef struct cell {
 	int ghostCount;			///< Buffer for number of ghost particles in this cell (mean dens - POP; N_g from board notes)
 	int occludedWall;		///< Index of the wall that occludes this cell (-1 if no wall/ no need to do ghost logic)
 	double ghostResidual[3]; ///< Buffer for ghost particle included residual velocity (FROM PLAIN ANDERSEN; U_\Xi from board)
+	double ghostWallVelocity[3];  ///< Buffer for the wall velocity of the wall that ghosts are "inside"
 } cell;
 
 ///

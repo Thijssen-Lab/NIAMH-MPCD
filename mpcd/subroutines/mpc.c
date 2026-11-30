@@ -387,6 +387,7 @@ void ghostPart( cell ***CL,bc WALL[],double KBT,int LC, spec *SP) {
 		for ( i=0; i<DIM; i++ ) {
 			CL[a][b][c].ghostVel[i] = 0.0;
 			CL[a][b][c].ghostResidual[i] = 0.0;
+			CL[a][b][c].ghostWallVelocity[i] = 0.0;
 		}
 
 		// Each cell has a temporary particle assigned to each corner
@@ -589,9 +590,12 @@ void ghostPart( cell ***CL,bc WALL[],double KBT,int LC, spec *SP) {
 
 					// now apply directly to VCM because we're lazy
 					for (d=0; d<DIM; d++) {
-						double numerator = cellMass * CL[a][b][c].VCM[d] + mpcdPartMass * (CL[a][b][c].ghostVel[d] + WALL[occludedWallIdx].V[d]);
+						double numerator = cellMass * CL[a][b][c].VCM[d] + mpcdPartMass * (CL[a][b][c].ghostVel[d] + ghostCount*WALL[occludedWallIdx].V[d]);
 						double denominator = cellMass + mpcdPartMass*ghostCount;
 						CL[a][b][c].VCM[d] = numerator / denominator;
+
+						// also buffer the ghost wall velocity
+						CL[a][b][c].ghostWallVelocity[d] = WALL[occludedWallIdx].V[d];
 					}
 				} else {
 					// If DON'T have to set ghost particles, reset to the "no ghosts applied" flag for the boundary
@@ -4814,7 +4818,7 @@ void timestep(cell ***CL, particleMPC *SRDparticles, spec SP[], bc WALL[], simpt
 			double ghostMass = SP[0].MASS;
 			for (i=0; i<DIM; i++) {
 				double wallVel = occludedWall->V[i];
-				occludedWall->V[i] = wallVel + (ghostMass * (currCell->ghostCount*(currCell->VCM[i] - currCell->ghostResidual[i]) - currCell->ghostVel[i])/occludedWall->MASS);
+				occludedWall->V[i] = wallVel + (ghostMass * currCell->ghostCount*(currCell->VCM[i] - currCell->ghostResidual[i] - currCell->ghostWallVelocity[i])/occludedWall->MASS);
 			}
 		}
 	}
